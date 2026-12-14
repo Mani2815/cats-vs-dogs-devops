@@ -1,0 +1,14 @@
+Cats vs Dogs Helm Release Deployed!
+
+1. Check deployment and pods:
+   kubectl get deployments,pods,svc -l app={{ include "cats-vs-dogs.name" . }} -n {{ .Release.Namespace }}
+
+2. Access the application:
+{{- if eq .Values.service.type "NodePort" }}
+   http://localhost:{{ .Values.service.nodePort }}
+{{- else }}
+   kubectl port-forward svc/{{ include "cats-vs-dogs.fullname" . }} 5000:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+{{- end }}
+
+3. Check Jobs and CronJobs:
+   kubectl get jobs,cronjobs -n {{ .Release.Namespace }}

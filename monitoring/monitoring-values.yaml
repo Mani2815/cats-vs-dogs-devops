@@ -1,0 +1,95 @@
+# Optional Helm values for prometheus-community/kube-prometheus-stack
+# Lightweight configuration tuned for Docker Desktop Kubernetes (macOS/Windows)
+
+defaultRules:
+  create: true
+
+nodeExporter:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+
+kubeControllerManager:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
+
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    scrapeInterval: 10s
+    evaluationInterval: 10s
+    retention: 2d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+    additionalScrapeConfigs:
+      - job_name: "cats-vs-dogs"
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+      - job_name: "cats-vs-dogs-blackbox"
+        metrics_path: /probe
+        params:
+          module: [http_2xx]
+        static_configs:
+          - targets:
+              - http://cats-vs-dogs.default.svc.cluster.local:5000/health
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.monitoring.svc.cluster.local:9115
+
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: 30093
+  config:
+    route:
+      group_by: ["alertname"]
+      group_wait: 5s
+      group_interval: 10s
+      repeat_interval: 1m
+      receiver: "local-webhook"
+    receivers:
+      - name: "local-webhook"
+        webhook_configs:
+          - url: "http://alert-webhook.monitoring.svc.cluster.local:8080/alerts"
+            send_resolved: true
+
+grafana:
+  adminUser: admin
+  adminPassword: admin
+  service:
+    type: NodePort
+    nodePort: 30030
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

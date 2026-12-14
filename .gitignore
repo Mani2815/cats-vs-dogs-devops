@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local env & database files
+.env
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Helm packaged archives
+*.tgz
+.venv-exam/

@@ -1,0 +1,141 @@
+name: Cats vs Dogs CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Test, Build, Smoke-Test & Push Docker Image
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install application and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run automated Pytest suite
+        run: pytest -v
+
+      - name: Generate unique Git SHA image tag
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "image_tag=v-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Docker image
+        run: |
+          IMAGE_TAG="${{ steps.meta.outputs.image_tag }}"
+          IMAGE_REPO="${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs"
+          docker build \
+            --build-arg APP_VERSION="${IMAGE_TAG}" \
+            -t "${IMAGE_REPO}:${IMAGE_TAG}" \
+            -t "${IMAGE_REPO}:latest" \
+            .
+
+      - name: Validate Docker container with smoke test
+        run: |
+          IMAGE_TAG="${{ steps.meta.outputs.image_tag }}"
+          IMAGE_REPO="${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs"
+          docker run -d --name cats-vs-dogs-smoke -p 5050:5000 "${IMAGE_REPO}:${IMAGE_TAG}"
+          trap 'docker rm -f cats-vs-dogs-smoke >/dev/null 2>&1 || true' EXIT
+
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:5050/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -sf http://127.0.0.1:5050/health
+          curl -sf http://127.0.0.1:5050/ready
+          curl -sf http://127.0.0.1:5050/version
+          curl -sf -X POST http://127.0.0.1:5050/vote \
+            -H "Content-Type: application/json" \
+            -d '{"choice":"cats"}'
+          curl -sf http://127.0.0.1:5050/results
+          curl -sf http://127.0.0.1:5050/metrics | grep -q "http_requests_total"
+
+      - name: Authenticate with Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push Docker image to Docker Hub
+        run: |
+          IMAGE_TAG="${{ steps.meta.outputs.image_tag }}"
+          IMAGE_REPO="${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs"
+          docker push "${IMAGE_REPO}:${IMAGE_TAG}"
+          docker push "${IMAGE_REPO}:latest"
+
+  deploy:
+    name: Deploy to Docker Desktop Kubernetes
+    needs: ci
+    runs-on: self-hosted
+    # Restrict self-hosted runner execution strictly to trusted main branch builds
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Deploy updated image to Kubernetes
+        run: |
+          IMAGE_TAG="${{ needs.ci.outputs.image_tag }}"
+          IMAGE_REPO="${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs"
+
+          if command -v helm >/dev/null 2>&1 && helm status cats-vs-dogs >/dev/null 2>&1; then
+            echo "Detected existing Helm release 'cats-vs-dogs'. Performing Helm upgrade..."
+            helm upgrade cats-vs-dogs ./helm/cats-vs-dogs \
+              --reuse-values \
+              --set image.repository="${IMAGE_REPO}" \
+              --set image.tag="${IMAGE_TAG}" \
+              --set image.pullPolicy="Always" \
+              --set config.appVersion="${IMAGE_TAG}"
+          else
+            echo "Deploying via Kubernetes manifests..."
+            kubectl apply -f k8s/configmap.yaml
+            kubectl apply -f k8s/secret.yaml
+            kubectl apply -f k8s/service.yaml
+            kubectl apply -f k8s/deployment.yaml
+            kubectl set image deployment/cats-vs-dogs cats-vs-dogs="${IMAGE_REPO}:${IMAGE_TAG}"
+          fi
+
+      - name: Wait for Kubernetes rolling update to complete
+        run: |
+          kubectl rollout status deployment/cats-vs-dogs --timeout=180s
+
+      - name: Verify Deployment and application health
+        run: |
+          kubectl get deployments,pods,svc -l app=cats-vs-dogs
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:30080/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          echo "Health check:"
+          curl -sf http://localhost:30080/health
+          echo ""
+          echo "Readiness check:"
+          curl -sf http://localhost:30080/ready
+          echo ""
+          echo "Version check:"
+          curl -sf http://localhost:30080/version
+          echo ""

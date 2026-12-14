@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cats-vs-dogs-config-check
+  labels:
+    app: cats-vs-dogs
+    task: config-validation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: cats-vs-dogs
+        task: config-validation
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: config-validator
+          image: cats-vs-dogs:v1
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -c
+            - "from app import generate_health_report; print(generate_health_report())"
+          envFrom:
+            - configMapRef:
+                name: cats-vs-dogs-config
+                optional: true
+            - secretRef:
+                name: cats-vs-dogs-secret
+                optional: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi

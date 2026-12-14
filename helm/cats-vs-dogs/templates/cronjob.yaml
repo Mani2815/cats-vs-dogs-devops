@@ -1,0 +1,40 @@
+{{- if .Values.cronjob.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "cats-vs-dogs.fullname" . }}-maintenance
+  labels:
+    {{- include "cats-vs-dogs.labels" . | nindent 4 }}
+    task: maintenance
+spec:
+  schedule: {{ .Values.cronjob.schedule | quote }}
+  concurrencyPolicy: {{ .Values.cronjob.concurrencyPolicy }}
+  successfulJobsHistoryLimit: {{ .Values.cronjob.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.cronjob.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            {{- include "cats-vs-dogs.selectorLabels" . | nindent 12 }}
+            task: maintenance
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: maintenance-runner
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - python
+                - -c
+                - "from app import run_maintenance; print(run_maintenance())"
+              env:
+                - name: APP_SERVICE_URL
+                  value: "http://{{ include "cats-vs-dogs.fullname" . }}:{{ .Values.service.port }}"
+              envFrom:
+                - configMapRef:
+                    name: {{ include "cats-vs-dogs.fullname" . }}-config
+              resources:
+                {{- toYaml .Values.cronjob.resources | nindent 16 }}
+{{- end }}

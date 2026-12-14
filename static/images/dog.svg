@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Cute Dog Illustration">
+  <defs>
+    <linearGradient id="dogBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#BFDBFE"/>
+    </linearGradient>
+    <linearGradient id="dogFur" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <circle cx="90" cy="90" r="84" fill="url(#dogBg)"/>
+  <!-- Floppy Ears -->
+  <ellipse cx="42" cy="96" rx="16" ry="34" transform="rotate(14 42 96)" fill="#78350F"/>
+  <ellipse cx="138" cy="96" rx="16" ry="34" transform="rotate(-14 138 96)" fill="#78350F"/>
+  <!-- Head -->
+  <ellipse cx="90" cy="96" rx="48" ry="45" fill="url(#dogFur)"/>
+  <!-- Snout Patch -->
+  <ellipse cx="90" cy="112" rx="28" ry="22" fill="#FEF3C7"/>
+  <!-- Eyes -->
+  <circle cx="71" cy="88" r="8" fill="#1F2937"/>
+  <circle cx="109" cy="88" r="8" fill="#1F2937"/>
+  <circle cx="68.5" cy="85.5" r="2.8" fill="#FFFFFF"/>
+  <circle cx="106.5" cy="85.5" r="2.8" fill="#FFFFFF"/>
+  <!-- Eyebrows -->
+  <path d="M62 76 Q71 71 78 76" fill="none" stroke="#FEF3C7" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M102 76 Q109 71 118 76" fill="none" stroke="#FEF3C7" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Nose & Happy Tongue -->
+  <ellipse cx="90" cy="103" rx="9" ry="6.5" fill="#111827"/>
+  <ellipse cx="87.5" cy="101.5" rx="2.5" ry="1.4" fill="#6B7280"/>
+  <path d="M90 109.5 L90 116 M90 116 Q82 122 76 116 M90 116 Q98 122 104 116" fill="none" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M84 119 Q90 132 96 119 Z" fill="#FB7185"/>
+  <!-- Collar -->
+  <path d="M56 135 Q90 148 124 135" fill="none" stroke="#2563EB" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="90" cy="144" r="6" fill="#FBBF24"/>
+</svg>

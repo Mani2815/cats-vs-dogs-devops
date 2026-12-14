@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cats-vs-dogs-maintenance
+  labels:
+    app: cats-vs-dogs
+    task: maintenance
+spec:
+  # Scheduled every minute for easy examination demonstration
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: cats-vs-dogs
+            task: maintenance
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: maintenance-runner
+              image: cats-vs-dogs:v1
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - -c
+                - "from app import run_maintenance; print(run_maintenance())"
+              env:
+                - name: APP_SERVICE_URL
+                  value: "http://cats-vs-dogs:5000"
+              envFrom:
+                - configMapRef:
+                    name: cats-vs-dogs-config
+                    optional: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi

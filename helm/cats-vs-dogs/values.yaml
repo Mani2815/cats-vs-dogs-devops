@@ -1,0 +1,87 @@
+replicaCount: 2
+
+image:
+  # Replace repository with "<DOCKERHUB_USERNAME>/cats-vs-dogs" when pulling from Docker Hub
+  repository: cats-vs-dogs
+  tag: "v1"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+
+service:
+  type: NodePort
+  port: 5000
+  targetPort: 5000
+  nodePort: 30080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+probes:
+  liveness:
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readiness:
+    path: /ready
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+config:
+  appName: "Cats vs Dogs"
+  appEnv: "production"
+  appVersion: "v1"
+  appTheme: "light"
+  logLevel: "INFO"
+
+secret:
+  # Dummy examination credentials; override via --set or external secret manager in production
+  dbUsername: "catsdogs_user"
+  dbPassword: "exam-demo-password-change-me"
+
+job:
+  enabled: true
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+cronjob:
+  enabled: true
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/path: "/metrics"
+  prometheus.io/port: "5000"

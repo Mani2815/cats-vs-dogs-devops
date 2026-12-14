@@ -1,0 +1,14 @@
+apiVersion: v2
+name: cats-vs-dogs
+description: A lightweight Cats vs Dogs voting application Helm chart for DevOps ETE (MCA523-5)
+type: application
+version: 0.1.0
+appVersion: "v1"
+keywords:
+  - flask
+  - kubernetes
+  - devops
+  - prometheus
+  - voting-app
+maintainers:
+  - name: MCA523-5 Student

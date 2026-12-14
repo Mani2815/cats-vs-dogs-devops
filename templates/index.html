@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ results.theme }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ results.app_name }} | DevOps ETE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">MCA523-5 DevOps</span>
+        <h1 id="app-name">{{ results.app_name }}</h1>
+        <p class="subtitle">Real-time Voting App on Kubernetes, Helm, CI/CD &amp; Prometheus</p>
+      </div>
+
+      <div class="status-grid" aria-label="Runtime metadata">
+        <div class="meta-pill">
+          <span class="meta-label">Version</span>
+          <strong id="app-version">{{ results.version }}</strong>
+          <small id="image-version">(img: {{ results.image_version }})</small>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">Environment</span>
+          <strong id="app-env">{{ results.environment }}</strong>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">Theme</span>
+          <strong id="app-theme">{{ results.theme }}</strong>
+        </div>
+        <div class="meta-pill pod-pill">
+          <span class="meta-label">Pod Hostname</span>
+          <strong id="pod-hostname">{{ results.hostname }}</strong>
+        </div>
+        <div class="meta-pill health-pill" id="health-pill">
+          <span class="status-dot" id="health-dot"></span>
+          <div>
+            <span class="meta-label">Health</span>
+            <strong id="health-status">checking...</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="summary-bar" aria-label="Vote totals">
+        <div class="total-box">
+          <span>Total Votes Cast</span>
+          <strong id="total-votes">{{ results.total }}</strong>
+        </div>
+        <div class="progress-wrapper">
+          <div class="progress-labels">
+            <span>Cats: <strong id="cats-pct-label">{{ results.cats_percentage }}%</strong></span>
+            <span>Dogs: <strong id="dogs-pct-label">{{ results.dogs_percentage }}%</strong></span>
+          </div>
+          <div class="split-bar" role="progressbar" aria-label="Cats vs Dogs vote split">
+            <div class="split-cats" id="cats-bar" style="width: {{ results.cats_percentage if results.total > 0 else 50 }}%"></div>
+            <div class="split-dogs" id="dogs-bar" style="width: {{ results.dogs_percentage if results.total > 0 else 50 }}%"></div>
+          </div>
+        </div>
+        <button id="refresh-btn" class="refresh-btn" type="button">Refresh Results</button>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <section class="cards-grid" aria-label="Voting options">
+        <article class="vote-card cat-card">
+          <div class="card-image-wrap">
+            <img src="{{ url_for('static', filename='images/cat.svg') }}" alt="Cat illustration" class="pet-img" />
+          </div>
+          <h2>Team Cats</h2>
+          <p class="card-desc">Agile, curious, and always landing on their feet.</p>
+          <div class="stats-row">
+            <div class="stat">
+              <span>Votes</span>
+              <strong id="cats-count">{{ results.cats }}</strong>
+            </div>
+            <div class="stat">
+              <span>Share</span>
+              <strong id="cats-pct">{{ results.cats_percentage }}%</strong>
+            </div>
+          </div>
+          <button class="vote-btn cat-btn" data-choice="cats" type="button">Vote for Cats</button>
+        </article>
+
+        <article class="vote-card dog-card">
+          <div class="card-image-wrap">
+            <img src="{{ url_for('static', filename='images/dog.svg') }}" alt="Dog illustration" class="pet-img" />
+          </div>
+          <h2>Team Dogs</h2>
+          <p class="card-desc">Loyal, energetic, and always ready for deployment.</p>
+          <div class="stats-row">
+            <div class="stat">
+              <span>Votes</span>
+              <strong id="dogs-count">{{ results.dogs }}</strong>
+            </div>
+            <div class="stat">
+              <span>Share</span>
+              <strong id="dogs-pct">{{ results.dogs_percentage }}%</strong>
+            </div>
+          </div>
+          <button class="vote-btn dog-btn" data-choice="dogs" type="button">Vote for Dogs</button>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="endpoints">
+        <span>Endpoints:</span>
+        <a href="/results" target="_blank" rel="noopener">/results</a>
+        <a href="/health" target="_blank" rel="noopener">/health</a>
+        <a href="/ready" target="_blank" rel="noopener">/ready</a>
+        <a href="/version" target="_blank" rel="noopener">/version</a>
+        <a href="/metrics" target="_blank" rel="noopener">/metrics</a>
+      </div>
+      <p>CHRIST (Deemed to be University) &bull; MCA V Trimester &bull; MCA523-5</p>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{{- if .Values.job.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "cats-vs-dogs.fullname" . }}-config-check-r{{ .Release.Revision }}
+  labels:
+    {{- include "cats-vs-dogs.labels" . | nindent 4 }}
+    task: config-validation
+spec:
+  backoffLimit: {{ .Values.job.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.job.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "cats-vs-dogs.selectorLabels" . | nindent 8 }}
+        task: config-validation
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: config-validator
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - python
+            - -c
+            - "from app import generate_health_report; print(generate_health_report())"
+          envFrom:
+            - configMapRef:
+                name: {{ include "cats-vs-dogs.fullname" . }}-config
+            - secretRef:
+                name: {{ include "cats-vs-dogs.fullname" . }}-secret
+          resources:
+            {{- toYaml .Values.job.resources | nindent 12 }}
+{{- end }}

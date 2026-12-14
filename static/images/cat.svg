@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Cute Cat Illustration">
+  <defs>
+    <linearGradient id="catBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE8D6"/>
+      <stop offset="100%" stop-color="#FFCCB6"/>
+    </linearGradient>
+    <linearGradient id="catFur" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F9844A"/>
+      <stop offset="100%" stop-color="#F3722C"/>
+    </linearGradient>
+  </defs>
+  <circle cx="90" cy="90" r="84" fill="url(#catBg)"/>
+  <!-- Ears -->
+  <polygon points="44,72 52,28 82,56" fill="url(#catFur)"/>
+  <polygon points="136,72 128,28 98,56" fill="url(#catFur)"/>
+  <polygon points="51,66 56,39 75,57" fill="#FFB5A7"/>
+  <polygon points="129,66 124,39 105,57" fill="#FFB5A7"/>
+  <!-- Head -->
+  <ellipse cx="90" cy="98" rx="50" ry="44" fill="url(#catFur)"/>
+  <!-- Stripes -->
+  <path d="M90 54 L90 68 M78 57 L82 68 M102 57 L98 68" stroke="#C8551E" stroke-width="4" stroke-linecap="round"/>
+  <!-- Cheeks -->
+  <ellipse cx="62" cy="108" rx="10" ry="6" fill="#FFB5A7" opacity="0.7"/>
+  <ellipse cx="118" cy="108" rx="10" ry="6" fill="#FFB5A7" opacity="0.7"/>
+  <!-- Eyes -->
+  <circle cx="70" cy="94" r="8" fill="#1F2937"/>
+  <circle cx="110" cy="94" r="8" fill="#1F2937"/>
+  <circle cx="67.5" cy="91.5" r="2.8" fill="#FFFFFF"/>
+  <circle cx="107.5" cy="91.5" r="2.8" fill="#FFFFFF"/>
+  <!-- Nose & Mouth -->
+  <polygon points="85,104 95,104 90,111" fill="#F43F5E"/>
+  <path d="M90 111 Q83 119 77 114 M90 111 Q97 119 103 114" fill="none" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+  <!-- Whiskers -->
+  <path d="M46 98 L26 94 M46 105 L25 106 M48 112 L29 118" stroke="#7C2D12" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+  <path d="M134 98 L154 94 M134 105 L155 106 M132 112 L151 118" stroke="#7C2D12" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+</svg>

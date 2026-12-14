@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-alert-rules
+  namespace: monitoring
+  labels:
+    app: prometheus
+data:
+  alert-rules.yml: |
+    groups:
+      - name: cats-vs-dogs-alerts
+        rules:
+          - alert: CatsVsDogsApplicationUnavailable
+            expr: probe_success{job="cats-vs-dogs-blackbox"} == 0 or absent(up{job="cats-vs-dogs"} == 1)
+            for: 15s
+            labels:
+              severity: critical
+              service: cats-vs-dogs
+            annotations:
+              summary: "Cats vs Dogs application is unavailable"
+              description: "Blackbox HTTP probe failed or zero healthy Cats vs Dogs Pods are reporting metrics."
+
+          - alert: CatsVsDogsHighCPUUsage
+            expr: rate(app_process_cpu_seconds_total{job="cats-vs-dogs"}[1m]) > 0.15 or rate(process_cpu_seconds_total{job="cats-vs-dogs"}[1m]) > 0.15
+            for: 30s
+            labels:
+              severity: warning
+              service: cats-vs-dogs
+            annotations:
+              summary: "High CPU usage on Cats vs Dogs pod {{ $labels.pod }}"
+              description: "Process CPU usage exceeded 0.15 cores/sec for 30s."
+
+          - alert: CatsVsDogsHighMemoryConsumption
+            expr: app_process_memory_bytes{job="cats-vs-dogs"} > 209715200 or process_resident_memory_bytes{job="cats-vs-dogs"} > 209715200
+            for: 30s
+            labels:
+              severity: warning
+              service: cats-vs-dogs
+            annotations:
+              summary: "High memory consumption on Cats vs Dogs pod {{ $labels.pod }}"
+              description: "Resident memory usage exceeded 200 MiB (limit is 256 MiB)."
+
+          - alert: CatsVsDogsHighHTTPErrorRate
+            expr: (sum(rate(http_errors_total{job="cats-vs-dogs"}[1m])) / clamp_min(sum(rate(http_requests_total{job="cats-vs-dogs"}[1m])), 0.001)) > 0.05
+            for: 30s
+            labels:
+              severity: warning
+              service: cats-vs-dogs
+            annotations:
+              summary: "High HTTP error rate on Cats vs Dogs"
+              description: "HTTP error rate (>400 responses) exceeded 5% over the last 1 minute."

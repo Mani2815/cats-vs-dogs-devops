@@ -1,0 +1,164 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+  labels:
+    app: alertmanager
+data:
+  alertmanager.yml: |
+    global:
+      resolve_timeout: 1m
+
+    route:
+      group_by: ["alertname", "service"]
+      group_wait: 5s
+      group_interval: 10s
+      repeat_interval: 1m
+      receiver: "local-webhook"
+
+    receivers:
+      - name: "local-webhook"
+        webhook_configs:
+          - url: "http://alert-webhook.monitoring.svc.cluster.local:8080/alerts"
+            send_resolved: true
+
+      # Optional Email Receiver Configuration (uncomment and configure SMTP credentials if needed)
+      # - name: "email-notifications"
+      #   email_configs:
+      #     - to: "devops-team@example.com"
+      #       from: "alertmanager@example.com"
+      #       smarthost: "smtp.gmail.com:587"
+      #       auth_username: "your-email@gmail.com"
+      #       auth_identity: "your-email@gmail.com"
+      #       auth_password: "<APP_PASSWORD>"
+      #       require_tls: true
+      #       send_resolved: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app: alertmanager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.27.0
+          args:
+            - "--config.file=/etc/alertmanager/alertmanager.yml"
+            - "--storage.path=/alertmanager"
+          ports:
+            - containerPort: 9093
+              name: http
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app: alertmanager
+spec:
+  type: NodePort
+  selector:
+    app: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: 9093
+      nodePort: 30093
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-webhook
+  namespace: monitoring
+  labels:
+    app: alert-webhook
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alert-webhook
+  template:
+    metadata:
+      labels:
+        app: alert-webhook
+    spec:
+      containers:
+        - name: webhook-receiver
+          image: python:3.11-slim
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import http.server, json, datetime
+              class Handler(http.server.BaseHTTPRequestHandler):
+                  def do_POST(self):
+                      length = int(self.headers.get("Content-Length", 0))
+                      raw = self.rfile.read(length).decode("utf-8", errors="replace")
+                      ts = datetime.datetime.utcnow().isoformat() + "Z"
+                      print(f"=== ALERTMANAGER WEBHOOK RECEIVED ({ts}) ===", flush=True)
+                      try:
+                          print(json.dumps(json.loads(raw), indent=2), flush=True)
+                      except Exception:
+                          print(raw, flush=True)
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, format, *args):
+                      return
+              print("Alertmanager local webhook receiver listening on :8080", flush=True)
+              http.server.HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - containerPort: 8080
+              name: http
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-webhook
+  namespace: monitoring
+  labels:
+    app: alert-webhook
+spec:
+  type: ClusterIP
+  selector:
+    app: alert-webhook
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
